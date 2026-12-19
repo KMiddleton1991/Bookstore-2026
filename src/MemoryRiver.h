@@ -13,7 +13,7 @@ private:
     string file_name;
     int sizeofT = sizeof(T);
 public:
-    MemoryRiver(const string& file_name) : file_name(file_name) {
+    explicit MemoryRiver(const string& file_name) : file_name(file_name) {
         file.open(file_name, std::ios::in | std::ios::out | std::ios::binary);
         if (!file.is_open()) {
             file.open(file_name, std::ios::in | std::ios::out | std::ios::trunc | std::ios::binary);
