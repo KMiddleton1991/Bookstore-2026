@@ -60,7 +60,12 @@ private:
         blocks.update(oldBlock, pos);
     }
 public:
-    explicit BlockList(const std::string& filename) : blocks(filename) {}
+    explicit BlockList(const std::string& filename) : blocks(filename) {
+        std::ifstream file(filename, std::ios::binary);
+        if (!file.is_open()) {
+            blocks.initialise();
+        }
+    }
     void insert(const std::string& index, int value) {
         Entry newEntry;
         std::strcpy(newEntry.key, index.c_str());
