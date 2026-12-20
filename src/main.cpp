@@ -14,7 +14,6 @@ int main() {
     BookManager books(accounts, logs);
     std::string line;
     while (std::getline(std::cin, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
         Command command(line);
         switch (command.commandType_) {
             case CommandType::EMPTY:
