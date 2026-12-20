@@ -34,4 +34,6 @@ public:
     void delete_(std::string userID);
     friend class BookManager;
     friend class LogManager;
+
+    int getPrivilege() const;
 };

@@ -144,3 +144,8 @@ void AccountManager::delete_(std::string userID) {
                   curAccount.privilege_, "userID=" + userID);
     return;
 }
+
+int AccountManager::getPrivilege() const {
+    if (LoginStack.empty()) return 0;
+    return LoginStack.back().account_.privilege_;
+}
