@@ -1,1 +1,30 @@
-requirements.md
+# IDE
+.idea/
+.vscode/
+
+# CMake
+cmake-build-*/
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# 编译产物
+/code
+*.exe
+*.o
+*.obj
+
+# 数据库文件
+*.dat
+*.idx
+
+# 测试数据
+test_data/
+testcases/
+
+# 课程原始文档
+/Bonus.md
+/README.md
+/业务要求.md
+/标准要求.md
