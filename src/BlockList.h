@@ -161,4 +161,5 @@ public:
         }
         return list;
     }
+    friend class BookManager;
 };
