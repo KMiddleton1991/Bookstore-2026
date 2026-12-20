@@ -91,9 +91,9 @@ bool Command::parseOption(const std::string& str, std::string& type, std::string
     auto pos = str.find("=");
     type = str.substr(1, pos - 1);
     value = str.substr(pos + 1);
-    if (value.size() < 3) return false;
     if (type == "ISBN" || type == "price") return true;
     if (type == "name" || type == "author" || type == "keyword") {
+        if (value.size() < 3) return false;
         if (value.front() != '"' || value.back() != '"') return false;
         value = value.substr(1, value.size() - 2);
         return true;
