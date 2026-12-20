@@ -45,13 +45,8 @@ public:
     void reportFinance(int privilege);
     void reportEmployee(int privilege);
     void log(int privilege);
-    void addOperation(OperationType type,
-                      std::string userID,
-                      int privilege,
-                      std::string detail = "");
-    void addTransaction(TransactionType type,
-                        std::string userID,
-                        std::string isbn,
-                        int quantity,
-                        long long sum);
+    void addOperation(OperationType type, std::string userID,
+                      int privilege, std::string detail = "");
+    void addTransaction(TransactionType type, std::string userID,
+                        std::string isbn, int quantity, long long sum);
 };
