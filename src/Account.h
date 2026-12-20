@@ -1,7 +1,6 @@
 #pragma once
 #include "MemoryRiver.h"
 #include "BlockList.h"
-#include "Book.h"
 #include "Log.h"
 #include "Error.h"
 #include <vector>
@@ -24,8 +23,9 @@ private:
     std::vector<Session> LoginStack;
     MemoryRiver<Account> accountManager;
     BlockList<30> userIDManager;
+    LogManager& logs;
 public:
-    explicit AccountManager();
+    explicit AccountManager(LogManager& logs);
     void su(std::string userID, std::string password = "");
     void logout();
     void register_(std::string userID, std::string password, std::string username);

@@ -89,6 +89,12 @@ void BookManager::buy(std::string isbn, int quantity) {
               << std::setw(2) << sum % 100 << '\n';
     logs.addTransaction(TransactionType::BUY,
                         curAccount.userID_, isbn, quantity, sum);
+    std::ostringstream detail;
+    detail << "ISBN=" << isbn << " quantity=" << quantity
+           << " total=" << sum / 100 << '.'
+           << std::setfill('0') << std::setw(2) << sum % 100;
+    logs.addOperation(OperationType::BUY, curAccount.userID_,
+                      curAccount.privilege_, detail.str());
 }
 
 void BookManager::select(std::string isbn) {
@@ -107,6 +113,8 @@ void BookManager::select(std::string isbn) {
         isbnManager.insert(isbn, pos);
         curSession.selectedBook_= pos;
     }
+    logs.addOperation(OperationType::SELECT, curSession.account_.userID_,
+                  curSession.account_.privilege_, "ISBN=" + isbn);
     return;
 }
 
@@ -124,6 +132,7 @@ void BookManager::modify(std::string isbn, std::string bookName,
     int pos = curSession.selectedBook_;
     Book targetBook;
     bookManager.read(targetBook, pos);
+    std::string oldISBN = targetBook.isbn_;
     if (!isbn.empty() && !isbnManager.find(isbn).empty()) {
         return invalid();
     }
@@ -164,6 +173,18 @@ void BookManager::modify(std::string isbn, std::string bookName,
         targetBook.price_ = price;
     }
     bookManager.update(targetBook, pos);
+    std::ostringstream detail;
+    detail << "ISBN=" << oldISBN;
+    if (!isbn.empty()) detail << " newISBN=" << isbn;
+    if (!bookName.empty()) detail << " name=" << bookName;
+    if (!author.empty()) detail << " author=" << author;
+    if (!keyword.empty()) detail << " keyword=" << keyword;
+    if (price != -1) {
+        detail << " price=" << price / 100 << '.'
+               << std::setfill('0') << std::setw(2) << price % 100;
+    }
+    logs.addOperation(OperationType::MODIFY, curSession.account_.userID_,
+                      curSession.account_.privilege_, detail.str());
     return;
 }
 
@@ -186,4 +207,10 @@ void BookManager::import(int quantity, long long totalCost) {
     bookManager.update(targetBook, pos);
     logs.addTransaction(TransactionType::IMPORT, curSession.account_.userID_,
                         targetBook.isbn_, quantity, totalCost);
+    std::ostringstream detail;
+    detail << "ISBN=" << targetBook.isbn_ << " quantity=" << quantity
+           << " cost=" << totalCost / 100 << '.'
+           << std::setfill('0') << std::setw(2) << totalCost % 100;
+    logs.addOperation(OperationType::IMPORT, curSession.account_.userID_,
+                      curSession.account_.privilege_, detail.str());
 }

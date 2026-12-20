@@ -1,5 +1,6 @@
 #include "Account.h"
-AccountManager::AccountManager() : accountManager("account"), userIDManager("userID") {
+AccountManager::AccountManager(LogManager& logs)
+    : logs(logs), accountManager("account"), userIDManager("userID") {
     if (userIDManager.find("root").empty()) {
         Account root;
         std::strcpy(root.userID_, "root");
@@ -29,6 +30,10 @@ void AccountManager::su(std::string userID, std::string password) {
     if (curAccount.privilege_ > tmpAccount.privilege_ && password != "" && password != tmpAccount.password_) {
         return invalid();
     }
+    logs.addOperation(OperationType::SU,
+                  LoginStack.empty() ? "guest" : curAccount.userID_,
+                  LoginStack.empty() ? 0 : curAccount.privilege_,
+                  "userID=" + userID);
     LoginStack.push_back({tmpAccount, -1});
     return;
 }
@@ -40,6 +45,8 @@ void AccountManager::logout() {
     if (LoginStack.back().account_.privilege_ < 1) {
         return invalid();
     }
+    auto& curAccount = LoginStack.back().account_;
+    logs.addOperation(OperationType::LOGOUT, curAccount.userID_, curAccount.privilege_);
     LoginStack.pop_back();
     return;
 }
@@ -56,6 +63,10 @@ void AccountManager::register_(std::string userID, std::string password, std::st
     newAccount.privilege_ = 1;
     int newValue = accountManager.write(newAccount);
     userIDManager.insert(userID, newValue);
+    logs.addOperation(OperationType::REGISTER,
+                  LoginStack.empty() ? "guest" : LoginStack.back().account_.userID_,
+                  LoginStack.empty() ? 0 : LoginStack.back().account_.privilege_,
+                  "userID=" + userID + " username=" + username);
     return;
 }
 
@@ -80,6 +91,8 @@ void AccountManager::passwd(std::string userID, std::string newPassword, std::st
     }
     std::strcpy(targetAccount.password_, newPassword.c_str());
     accountManager.update(targetAccount, targetIndex);
+    logs.addOperation(OperationType::PASSWD, curAccount.userID_,
+                  curAccount.privilege_, "userID=" + userID);
     return;
 }
 
@@ -103,6 +116,9 @@ void AccountManager::useradd(std::string userID, std::string password, int privi
     newAccount.privilege_ = privilege;
     int newValue = accountManager.write(newAccount);
     userIDManager.insert(userID, newValue);
+    logs.addOperation(OperationType::USERADD, curAccount.userID_, curAccount.privilege_,
+                  "userID=" + userID + " privilege=" + std::to_string(privilege)
+                  + " username=" + username);
     return;
 }
 
@@ -124,5 +140,7 @@ void AccountManager::delete_(std::string userID) {
     int targetIndex = result.front();
     userIDManager.erase(userID, targetIndex);
     accountManager.Delete(targetIndex);
+    logs.addOperation(OperationType::DELETE, curAccount.userID_,
+                  curAccount.privilege_, "userID=" + userID);
     return;
 }
