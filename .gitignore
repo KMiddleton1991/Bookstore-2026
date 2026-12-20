@@ -19,9 +19,10 @@ cmake_install.cmake
 *.dat
 *.idx
 
-# 测试数据
+# 测试
 test_data/
 testcases/
+run_tests
 
 # 课程原始文档
 /Bonus.md
