@@ -1,6 +1,9 @@
 #pragma once
 #include "MemoryRiver.h"
 #include "BlockList.h"
+#include "Book.h"
+#include "Log.h"
+#include "Error.h"
 #include <vector>
 #include <cstring>
 #include <string>
@@ -23,10 +26,12 @@ private:
     BlockList<30> userIDManager;
 public:
     explicit AccountManager();
-    bool su(std::string userID, std::string password = "");
-    bool logout();
-    bool register_(std::string userID, std::string password, std::string username);
-    bool passwd(std::string userID, std::string newPassword, std::string currentPassword = "");
-    bool useradd(std::string userID, std::string password, int privilege, std::string username);
-    bool delete_(std::string userID);
+    void su(std::string userID, std::string password = "");
+    void logout();
+    void register_(std::string userID, std::string password, std::string username);
+    void passwd(std::string userID, std::string newPassword, std::string currentPassword = "");
+    void useradd(std::string userID, std::string password, int privilege, std::string username);
+    void delete_(std::string userID);
+    friend class BookManager;
+    friend class LogManager;
 };

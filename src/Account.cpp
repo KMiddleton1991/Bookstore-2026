@@ -1,5 +1,4 @@
 #include "Account.h"
-
 AccountManager::AccountManager() : accountManager("account"), userIDManager("userID") {
     if (userIDManager.find("root").empty()) {
         Account root;
@@ -9,12 +8,13 @@ AccountManager::AccountManager() : accountManager("account"), userIDManager("use
         root.privilege_ = 7;
         int rootIndex = accountManager.write(root);
         userIDManager.insert("root", rootIndex);
+    }
 }
 
-bool AccountManager::su(std::string userID, std::string password) {
+void AccountManager::su(std::string userID, std::string password) {
     auto result = userIDManager.find(userID);
     if (result.empty()) {
-        return false;
+        return invalid();
     }
     int tmpIndex = result.front();
     Account tmpAccount;
@@ -24,30 +24,30 @@ bool AccountManager::su(std::string userID, std::string password) {
     }
     accountManager.read(tmpAccount, tmpIndex);
     if (curAccount.privilege_ <= tmpAccount.privilege_ && password != tmpAccount.password_) {
-        return false;
+        return invalid();
     }
     if (curAccount.privilege_ > tmpAccount.privilege_ && password != "" && password != tmpAccount.password_) {
-        return false;
+        return invalid();
     }
     LoginStack.push_back({tmpAccount, -1});
-    return true;
+    return;
 }
 
-bool AccountManager::logout() {
+void AccountManager::logout() {
     if (LoginStack.empty()) {
-            return false;
+            return invalid();
     }
     if (LoginStack.back().account_.privilege_ < 1) {
-        return false;
+        return invalid();
     }
     LoginStack.pop_back();
-    return true;
+    return;
 }
 
-bool AccountManager::register_(std::string userID, std::string password, std::string username) {
+void AccountManager::register_(std::string userID, std::string password, std::string username) {
     auto result = userIDManager.find(userID);
     if (!result.empty()) {
-        return false;
+        return invalid();
     }
     Account newAccount;
     std::strcpy(newAccount.userID_, userID.c_str());
@@ -56,45 +56,45 @@ bool AccountManager::register_(std::string userID, std::string password, std::st
     newAccount.privilege_ = 1;
     int newValue = accountManager.write(newAccount);
     userIDManager.insert(userID, newValue);
-    return true;
+    return;
 }
 
-bool AccountManager::passwd(std::string userID, std::string newPassword, std::string currentPassword) {
-    if (LoginStack.empty()) return false;
+void AccountManager::passwd(std::string userID, std::string newPassword, std::string currentPassword) {
+    if (LoginStack.empty()) return invalid();
     const Account& curAccount = LoginStack.back().account_;
     if (curAccount.privilege_ < 1) {
-        return false;
+        return invalid();
     }
     auto result = userIDManager.find(userID);
     if (result.empty()) {
-        return false;
+        return invalid();
     }
     int targetIndex = result.front();
     Account targetAccount;
     accountManager.read(targetAccount, targetIndex);
     if (curAccount.privilege_ != 7 && targetAccount.password_ != currentPassword) {
-        return false;
+        return invalid();
     }
     if (curAccount.privilege_ == 7 && currentPassword != "" && targetAccount.password_ != currentPassword) {
-        return false;
+        return invalid();
     }
     std::strcpy(targetAccount.password_, newPassword.c_str());
     accountManager.update(targetAccount, targetIndex);
-    return true;
+    return;
 }
 
-bool AccountManager::useradd(std::string userID, std::string password, int privilege, std::string username) {
-    if (LoginStack.empty()) return false;
+void AccountManager::useradd(std::string userID, std::string password, int privilege, std::string username) {
+    if (LoginStack.empty()) return invalid();
     const Account& curAccount = LoginStack.back().account_;
     if (curAccount.privilege_ < 3) {
-        return false;
+        return invalid();
     }
     if (privilege >= curAccount.privilege_) {
-        return false;
+        return invalid();
     }
     auto result = userIDManager.find(userID);
     if (!result.empty()) {
-        return false;
+        return invalid();
     }
     Account newAccount;
     std::strcpy(newAccount.userID_, userID.c_str());
@@ -103,26 +103,26 @@ bool AccountManager::useradd(std::string userID, std::string password, int privi
     newAccount.privilege_ = privilege;
     int newValue = accountManager.write(newAccount);
     userIDManager.insert(userID, newValue);
-    return true;
+    return;
 }
 
-bool AccountManager::delete_(std::string userID) {
-    if (LoginStack.empty()) return false;
+void AccountManager::delete_(std::string userID) {
+    if (LoginStack.empty()) return invalid();
     const Account& curAccount = LoginStack.back().account_;
     if (curAccount.privilege_ < 7) {
-        return false;
+        return invalid();
     }
     auto result = userIDManager.find(userID);
     if (result.empty()) {
-        return false;
+        return invalid();
     }
     for (const auto& i : LoginStack) {
         if (i.account_.userID_ == userID) {
-            return false;
+            return invalid();
         }
     }
     int targetIndex = result.front();
     userIDManager.erase(userID, targetIndex);
     accountManager.Delete(targetIndex);
-    return true;
+    return;
 }
