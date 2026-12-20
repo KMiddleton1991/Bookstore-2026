@@ -43,51 +43,105 @@ void LogManager::reportFinance(int privilege) {
     if (privilege < 7) return invalid();
     int n;
     transactionManager.get_info(n, 1);
-    std::cout << "================ Financial Report ================\n";
-    std::cout << "No.\tType\tUserID\tISBN\tQuantity\tPrice\tTotal\n";
+    const std::string reset = "\033[0m";
+    const std::string cyan = "\033[38;2;119;205;251m";
+    const std::string green = "\033[38;2;103;226;182m";
+    const std::string yellow = "\033[38;2;247;197;129m";
+    const std::string red = "\033[38;2;255;147;141m";
+    const std::string gray = "\033[38;2;155;173;197m";
+    const std::string border = "\033[38;2;80;99;123m";
+    const std::string bold = "\033[1m";
+    const std::string bar = border + "│" + reset;
+    auto oldFlags = std::cout.flags();
+    char oldFill = std::cout.fill(' ');
+    auto money = [](long long sum) {
+        std::string result;
+        if (sum < 0) {
+            result = "-";
+            sum = -sum;
+        }
+        result += std::to_string(sum / 100) + ".";
+        if (sum % 100 < 10) result += "0";
+        result += std::to_string(sum % 100);
+        return result;
+    };
+    std::cout << cyan << bold << "FINANCIAL REPORT" << reset
+              << gray << std::right << std::setw(72)
+              << std::to_string(n) + " transactions" << reset << '\n';
+    std::cout << border
+              << "┌──────┬────────┬──────────────┬──────────────┬──────────┬─────────────┬───────────────┐\n"
+              << reset;
+    std::cout << bar << bold << "  No. " << bar
+              << bold << " Type   " << bar
+              << bold << " UserID       " << bar
+              << bold << " ISBN         " << bar
+              << bold << " Quantity " << bar
+              << bold << "  Unit Price " << bar
+              << bold << "         Total " << bar << '\n';
+    std::cout << border
+              << "├──────┼────────┼──────────────┼──────────────┼──────────┼─────────────┼───────────────┤\n"
+              << reset;
     Transaction tmp;
     for (int i = 1; i <= n; i++) {
         int pos = 2 * sizeof(int) + (i - 1) * sizeof(Transaction);
         transactionManager.read(tmp, pos);
-        std::cout << i << '\t';
-        if (tmp.type_ == TransactionType::BUY) {
-            std::cout << "BUY\t";
-        } else {
-            std::cout << "IMPORT\t";
-        }
         long long price = tmp.sum_ / tmp.quantity_;
         if (2 * (tmp.sum_ % tmp.quantity_) >= tmp.quantity_) {
             price++;
         }
-        std::cout << tmp.userID_ << '\t'
-                  << tmp.isbn_ << '\t'
-                  << tmp.quantity_ << '\t'
-                  << price / 100 << '.'
-                  << std::setfill('0') << std::setw(2)
-                  << price % 100 << '\t'
-                  << tmp.sum_ / 100 << '.'
-                  << std::setfill('0') << std::setw(2)
-                  << tmp.sum_ % 100 << '\n';
+        std::string type = tmp.type_ == TransactionType::BUY ? "BUY" : "IMPORT";
+        std::string color = tmp.type_ == TransactionType::BUY ? green : yellow;
+        std::string cells[] = {
+            std::to_string(i),
+            type,
+            tmp.userID_,
+            tmp.isbn_,
+            std::to_string(tmp.quantity_),
+            money(price),
+            money(tmp.sum_)
+        };
+        const int widths[] = {4, 6, 12, 12, 8, 11, 13};
+        bool remain = true;
+        while (remain) {
+            remain = false;
+            std::cout << bar;
+            for (int j = 0; j < 7; j++) {
+                std::string part = cells[j].substr(0, widths[j]);
+                cells[j].erase(0, widths[j]);
+                if (!cells[j].empty()) remain = true;
+                std::cout << ' ';
+                if (j == 0) std::cout << gray;
+                if (j == 1) std::cout << color;
+                if (j == 0 || j >= 4) {
+                    std::cout << std::right;
+                } else {
+                    std::cout << std::left;
+                }
+                std::cout << std::setw(widths[j]) << part << reset << ' ' << bar;
+            }
+            std::cout << '\n';
+        }
     }
+    std::cout << border
+              << "└──────┴────────┴──────────────┴──────────────┴──────────┴─────────────┴───────────────┘\n"
+              << reset;
     long long income = tmp.totalIncome_;
     long long expense = tmp.totalExpense_;
     long long profit = income - expense;
-    std::cout << "--------------------------------------------------\n";
-    std::cout << "Total Income: " << income / 100 << '.'
-              << std::setfill('0') << std::setw(2)
-              << income % 100 << '\n';
-    std::cout << "Total Expense: " << expense / 100 << '.'
-              << std::setfill('0') << std::setw(2)
-              << expense % 100 << '\n';
-    std::cout << "Total Profit: ";
-    if (profit < 0) {
-        std::cout << '-';
-        profit = -profit;
-    }
-    std::cout << profit / 100 << '.'
-              << std::setfill('0') << std::setw(2)
-              << profit % 100 << '\n';
-    std::cout << "==================================================\n";
+    std::cout << std::string(55, ' ') << gray << std::left
+              << std::setw(18) << "Total Income" << reset
+              << green << bold << std::right << std::setw(13)
+              << money(income) << reset << '\n';
+    std::cout << std::string(55, ' ') << gray << std::left
+              << std::setw(18) << "Total Expense" << reset
+              << yellow << bold << std::right << std::setw(13)
+              << money(expense) << reset << '\n';
+    std::cout << std::string(55, ' ') << gray << std::left
+              << std::setw(18) << "Net Profit" << reset
+              << (profit < 0 ? red : green) << bold << std::right
+              << std::setw(13) << money(profit) << reset << '\n';
+    std::cout.flags(oldFlags);
+    std::cout.fill(oldFill);
 }
 
 void LogManager::reportEmployee(int privilege) {
@@ -106,21 +160,79 @@ void LogManager::reportEmployee(int privilege) {
         "MODIFY",
         "IMPORT"
     };
-    std::cout << "================ Employee Report =================\n";
-    std::cout << "No.\tUserID\tOperation\tDetail\n";
+    const std::string reset = "\033[0m";
+    const std::string cyan = "\033[38;2;119;205;251m";
+    const std::string green = "\033[38;2;103;226;182m";
+    const std::string yellow = "\033[38;2;247;197;129m";
+    const std::string gray = "\033[38;2;155;173;197m";
+    const std::string border = "\033[38;2;80;99;123m";
+    const std::string bold = "\033[1m";
+    const std::string bar = border + "│" + reset;
+    auto oldFlags = std::cout.flags();
+    char oldFill = std::cout.fill(' ');
     Operation tmp;
+    int total = 0;
+    for (int i = 1; i <= n; i++) {
+        int pos = 2 * sizeof(int) + (i - 1) * sizeof(Operation);
+        operationManager.read(tmp, pos);
+        if (tmp.privilege_ == 3) total++;
+    }
+    std::cout << cyan << bold << "EMPLOYEE REPORT" << reset
+              << gray << std::right << std::setw(73)
+              << std::to_string(total) + " operations" << reset << '\n';
+    std::cout << border
+              << "┌──────┬──────────────┬───────────┬────────────────────────────────────────────────────┐\n"
+              << reset;
+    std::cout << bar << bold << "  No. " << bar
+              << bold << " UserID       " << bar
+              << bold << " Operation " << bar
+              << bold << " " << std::left << std::setw(50)
+              << "Detail" << " " << bar << '\n';
+    std::cout << border
+              << "├──────┼──────────────┼───────────┼────────────────────────────────────────────────────┤\n"
+              << reset;
     int cnt = 0;
     for (int i = 1; i <= n; i++) {
         int pos = 2 * sizeof(int) + (i - 1) * sizeof(Operation);
         operationManager.read(tmp, pos);
         if (tmp.privilege_ != 3) continue;
         cnt++;
-        std::cout << cnt << '\t'
-                  << tmp.userID_ << '\t'
-                  << operationName[static_cast<int>(tmp.type_)] << '\t'
-                  << tmp.detail_ << '\n';
+        std::string color = cyan;
+        if (tmp.type_ == OperationType::BUY) color = green;
+        if (tmp.type_ == OperationType::IMPORT) color = yellow;
+        std::string cells[] = {
+            std::to_string(cnt),
+            tmp.userID_,
+            operationName[static_cast<int>(tmp.type_)],
+            tmp.detail_[0] == '\0' ? "-" : tmp.detail_
+        };
+        const int widths[] = {4, 12, 9, 50};
+        bool remain = true;
+        while (remain) {
+            remain = false;
+            std::cout << bar;
+            for (int j = 0; j < 4; j++) {
+                std::string part = cells[j].substr(0, widths[j]);
+                cells[j].erase(0, widths[j]);
+                if (!cells[j].empty()) remain = true;
+                std::cout << ' ';
+                if (j == 0) std::cout << gray;
+                if (j == 2) std::cout << color;
+                if (j == 0) {
+                    std::cout << std::right;
+                } else {
+                    std::cout << std::left;
+                }
+                std::cout << std::setw(widths[j]) << part << reset << ' ' << bar;
+            }
+            std::cout << '\n';
+        }
     }
-    std::cout << "==================================================\n";
+    std::cout << border
+              << "└──────┴──────────────┴───────────┴────────────────────────────────────────────────────┘\n"
+              << reset;
+    std::cout.flags(oldFlags);
+    std::cout.fill(oldFill);
 }
 
 void LogManager::log(int privilege) {
@@ -139,19 +251,72 @@ void LogManager::log(int privilege) {
         "MODIFY",
         "IMPORT"
     };
-    std::cout << "================== System Log ====================\n";
-    std::cout << "No.\tUserID\tPrivilege\tOperation\tDetail\n";
+    const std::string reset = "\033[0m";
+    const std::string cyan = "\033[38;2;119;205;251m";
+    const std::string green = "\033[38;2;103;226;182m";
+    const std::string yellow = "\033[38;2;247;197;129m";
+    const std::string gray = "\033[38;2;155;173;197m";
+    const std::string border = "\033[38;2;80;99;123m";
+    const std::string bold = "\033[1m";
+    const std::string bar = border + "│" + reset;
+    auto oldFlags = std::cout.flags();
+    char oldFill = std::cout.fill(' ');
+    std::cout << cyan << bold << "SYSTEM LOG" << reset
+              << gray << std::right << std::setw(78)
+              << std::to_string(n) + " operations" << reset << '\n';
+    std::cout << border
+              << "┌──────┬────────────┬───────────┬───────────┬──────────────────────────────────────────┐\n"
+              << reset;
+    std::cout << bar << bold << "  No. " << bar
+              << bold << " UserID     " << bar
+              << bold << " Privilege " << bar
+              << bold << " Operation " << bar
+              << bold << " " << std::left << std::setw(40)
+              << "Detail" << " " << bar << '\n';
+    std::cout << border
+              << "├──────┼────────────┼───────────┼───────────┼──────────────────────────────────────────┤\n"
+              << reset;
     Operation tmp;
     for (int i = 1; i <= n; i++) {
         int pos = 2 * sizeof(int) + (i - 1) * sizeof(Operation);
         operationManager.read(tmp, pos);
-        std::cout << i << '\t'
-                  << tmp.userID_ << '\t'
-                  << tmp.privilege_ << '\t'
-                  << operationName[static_cast<int>(tmp.type_)] << '\t'
-                  << tmp.detail_ << '\n';
+        std::string color = cyan;
+        if (tmp.type_ == OperationType::BUY) color = green;
+        if (tmp.type_ == OperationType::IMPORT) color = yellow;
+        std::string cells[] = {
+            std::to_string(i),
+            tmp.userID_,
+            std::to_string(tmp.privilege_),
+            operationName[static_cast<int>(tmp.type_)],
+            tmp.detail_[0] == '\0' ? "-" : tmp.detail_
+        };
+        const int widths[] = {4, 10, 9, 9, 40};
+        bool remain = true;
+        while (remain) {
+            remain = false;
+            std::cout << bar;
+            for (int j = 0; j < 5; j++) {
+                std::string part = cells[j].substr(0, widths[j]);
+                cells[j].erase(0, widths[j]);
+                if (!cells[j].empty()) remain = true;
+                std::cout << ' ';
+                if (j == 0) std::cout << gray;
+                if (j == 3) std::cout << color;
+                if (j == 0 || j == 2) {
+                    std::cout << std::right;
+                } else {
+                    std::cout << std::left;
+                }
+                std::cout << std::setw(widths[j]) << part << reset << ' ' << bar;
+            }
+            std::cout << '\n';
+        }
     }
-    std::cout << "==================================================\n";
+    std::cout << border
+              << "└──────┴────────────┴───────────┴───────────┴──────────────────────────────────────────┘\n"
+              << reset;
+    std::cout.flags(oldFlags);
+    std::cout.fill(oldFill);
     std::cout << '\n';
     reportFinance(privilege);
 }
